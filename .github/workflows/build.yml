@@ -1,4 +1,4 @@
-name: Build Pioneer OEL-9000R APK
+name: Build Mp3Maverick APK
 on:
   push:
   workflow_dispatch:
@@ -6,24 +6,30 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Unzip project
-        run: for z in *.zip; do unzip -o "$z"; done
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - name: Clean and unzip newest project only
+        run: |
+          rm -rf app build.gradle.kts settings.gradle.kts gradle.properties gradle
+          LATEST=$(ls -1 *.zip | sort | tail -n 1)
+          echo "Building from: $LATEST"
+          unzip -o "$LATEST"
+          rm -rf app/src/main/java/com/pioneeroel
+          python3 -c 'import re; p="app/build.gradle.kts"; s=open(p).read(); open(p,"w").write(re.sub(r"\s*sourceSets\s*\{[\s\S]*?\n    \}\n", "\n", s))'
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
       - name: Accept Android SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.11.1'
-      - name: Compile Android APK
+      - name: Compile Mp3Maverick APK
         run: |
           gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk Pioneer-OEL-9000R.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Mp3Maverick.apk
       - name: Upload Downloadable APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Pioneer-OEL-9000R-APK
-          path: Pioneer-OEL-9000R.apk
+          name: Mp3Maverick-APK
+          path: Mp3Maverick.apk
